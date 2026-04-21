@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Proposal — Vercel Blob PDF Upload | Joshua Ovbiagele</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{--bg:#060914;--card:#0D1117;--blue:#3B82F6;--green:#22C55E;--text:#F0F6FF;--muted:rgba(240,246,255,0.45);--dim:rgba(240,246,255,0.2);--border:rgba(240,246,255,0.07);}
+html,body{width:100vw;height:100svh;overflow:hidden;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(59,130,246,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,0.04) 1px,transparent 1px);background-size:52px 52px;pointer-events:none;z-index:0;}
+.glow{position:fixed;pointer-events:none;z-index:0;}
+.glow1{top:-100px;right:-100px;width:400px;height:400px;background:radial-gradient(circle,rgba(59,130,246,0.1) 0%,transparent 70%);}
+.glow2{bottom:-80px;left:-80px;width:300px;height:300px;background:radial-gradient(circle,rgba(34,197,94,0.06) 0%,transparent 70%);}
+
+/* SLIDE CONTAINER */
+#deck{position:fixed;inset:0;z-index:1;}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(60px,8vh,80px) clamp(20px,5vw,80px) clamp(70px,9vh,88px);opacity:0;pointer-events:none;transition:opacity 0.3s ease,transform 0.3s ease;transform:translateX(30px);}
+.slide.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.slide.exit-left{opacity:0;transform:translateX(-30px);}
+.slide-inner{width:100%;max-width:900px;margin:0 auto;}
+
+/* TOP BAR */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:clamp(14px,2.5vw,20px) clamp(20px,4vw,40px);}
+.topbar-label{font-size:clamp(10px,1.3vw,12px);color:var(--dim);letter-spacing:2px;text-transform:uppercase;}
+.topbar-count{font-size:clamp(10px,1.2vw,11px);color:var(--dim);}
+
+/* BOTTOM BAR */
+.bottombar{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:clamp(12px,2vw,18px) clamp(20px,4vw,40px);}
+.dots{display:flex;gap:8px;align-items:center;}
+.dot{width:6px;height:6px;border-radius:3px;background:var(--dim);border:none;cursor:pointer;padding:0;transition:all 0.3s;}
+.dot.active{width:24px;background:var(--blue);}
+.navbtns{display:flex;gap:10px;}
+.navbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--text);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+.navbtn:hover{background:rgba(255,255,255,0.08);}
+.navbtn.primary{background:var(--blue);border:none;}
+.navbtn.primary:hover{background:#2563EB;}
+.navbtn:disabled{opacity:0.2;cursor:not-allowed;}
+.slide-label{position:fixed;bottom:clamp(44px,7vh,58px);left:50%;transform:translateX(-50%);font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;white-space:nowrap;}
+
+/* TYPOGRAPHY */
+.overline{font-size:clamp(10px,1.2vw,11px);letter-spacing:3px;text-transform:uppercase;color:var(--blue);font-weight:600;margin-bottom:16px;}
+.h1{font-size:clamp(32px,6vw,72px);font-weight:800;line-height:1.0;letter-spacing:-2px;margin-bottom:20px;}
+.h2{font-size:clamp(24px,4.5vw,52px);font-weight:800;line-height:1.05;letter-spacing:-1px;margin-bottom:20px;}
+.blue{color:var(--blue);}
+.green{color:var(--green);}
+.body{font-size:clamp(13px,1.6vw,16px);color:var(--muted);line-height:1.8;max-width:560px;}
+.divider{width:52px;height:2px;background:var(--blue);border-radius:1px;margin-bottom:24px;}
+
+/* CARDS */
+.card{background:rgba(255,255,255,0.03);border:0.5px solid var(--border);border-radius:14px;padding:clamp(16px,2.5vw,24px);}
+.card-grid{display:grid;gap:12px;}
+.card-grid-2{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
+.card-grid-3{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));}
+
+/* CODE BLOCK */
+.code{background:#0D1117;border:0.5px solid rgba(59,130,246,0.2);border-radius:10px;padding:clamp(14px,2vw,20px);font-family:'Courier New',monospace;font-size:clamp(11px,1.3vw,13px);color:#94D2FF;line-height:1.7;overflow-x:auto;}
+.code .comment{color:rgba(148,210,255,0.4);}
+.code .key{color:#7DD3FC;}
+.code .val{color:#86EFAC;}
+.code .fn{color:#F9A8D4;}
+
+/* STEP */
+.step-row{display:flex;gap:clamp(14px,2.5vw,24px);align-items:flex-start;padding-bottom:clamp(16px,3vw,28px);}
+.step-row:last-child{padding-bottom:0;}
+.step-num{width:36px;height:36px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;margin-top:2px;}
+.step-title{font-size:clamp(14px,1.7vw,16px);font-weight:600;color:var(--text);margin-bottom:4px;}
+.step-body{font-size:clamp(12px,1.4vw,13px);color:var(--muted);line-height:1.7;}
+.step-line{width:1px;height:calc(100% - 36px);background:rgba(59,130,246,0.2);position:absolute;left:17px;top:38px;}
+
+/* PILL */
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:4px 12px;border-radius:50px;letter-spacing:0.5px;}
+.pill-blue{background:rgba(59,130,246,0.12);border:0.5px solid rgba(59,130,246,0.3);color:var(--blue);}
+.pill-green{background:rgba(34,197,94,0.1);border:0.5px solid rgba(34,197,94,0.25);color:var(--green);}
+
+/* FLOW */
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.flow-node{background:rgba(255,255,255,0.04);border:0.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:clamp(11px,1.3vw,12px);font-weight:500;color:var(--text);white-space:nowrap;}
+.flow-arrow{color:var(--blue);font-size:14px;flex-shrink:0;}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .h1{letter-spacing:-1px;}
+  .h2{letter-spacing:-0.5px;}
+  .flow{gap:6px;}
+  .flow-node{padding:6px 10px;}
+}
+</style>
+</head>
+<body>
+<div class="glow glow1"></div>
+<div class="glow glow2"></div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span class="topbar-label">Plumbline KC — Vercel Blob</span>
+  <span class="topbar-count" id="topcount">01 / 06</span>
+</div>
+
+<!-- SLIDES -->
+<div id="deck">
+
+  <!-- SLIDE 0: COVER -->
+  <div class="slide active" id="s0">
+    <div class="slide-inner" style="text-align:center;">
+      <div class="overline" style="justify-content:center;display:flex;">Proposal · Vercel Blob PDF Upload</div>
+      <h1 class="h1">PDF Upload<br/><span class="blue">Done Right</span><br/>in 24 Hours</h1>
+      <div class="divider" style="margin:0 auto 24px;"></div>
+      <p class="body" style="margin:0 auto 36px;">Vercel Blob client upload + Anthropic Files API integration — bypassing the 4.5MB serverless limit cleanly and permanently.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <span class="pill pill-blue">Next.js 14</span>
+        <span class="pill pill-blue">Vercel Blob</span>
+        <span class="pill pill-blue">Anthropic Files API</span>
+        <span class="pill pill-green">24hr Delivery</span>
+      </div>
+      <div style="margin-top:40px;font-size:clamp(12px,1.4vw,14px);color:var(--dim);">
+        Prepared by <span style="color:var(--text);font-weight:600;">Joshua Ovbiagele</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 1: I READ THE REPO -->
+  <div class="slide" id="s1">
+    <div class="slide-inner">
+      <div class="overline">01 — Understanding</div>
+      <h2 class="h2">I Read the Repo<br/><span class="blue">Before Applying</span></h2>
+      <div class="divider"></div>
+      <p class="body" style="margin-bottom:28px;">plumbline-kc-v2 — Next.js + Anthropic API text chat working. The PDF upload fails because serverless functions cap at 4.5MB. The fix is client-side blob upload, not a server workaround.</p>
+      <div class="card-grid card-grid-2">
+        <div class="card">
+          <div style="font-size:11px;color:var(--blue);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;">Current Problem</div>
+          <div style="font-size:clamp(13px,1.5vw,15px);font-weight:600;color:var(--text);margin-bottom:6px;">4.5MB serverless body limit</div>
+          <div style="font-size:clamp(11px,1.3vw,13px);color:var(--muted);line-height:1.7;">PDFs go through the serverless function → hit the wall → upload fails. Common Vercel constraint.</div>
+        </div>
+        <div class="card" style="border-color:rgba(34,197,94,0.2);">
+          <div style="font-size:11px;color:var(--green);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;">The Fix</div>
+          <div style="font-size:clamp(13px,1.5vw,15px);font-weight:600;color:var(--text);margin-bottom:6px;">Browser → Blob → Anthropic</div>
+          <div style="font-size:clamp(11px,1.3vw,13px);color:var(--muted);line-height:1.7;">Browser uploads directly to Vercel Blob storage. Server gets the URL, passes to Anthropic. No size limit hit.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: ARCHITECTURE -->
+  <div class="slide" id="s2">
+    <div class="slide-inner">
+      <div class="overline">02 — Architecture</div>
+      <h2 class="h2">Exactly What<br/><span class="blue">You Described</span></h2>
+      <div class="divider"></div>
+      <div style="display:flex;flex-direction:column;gap:0;position:relative;">
+        <div style="position:absolute;left:17px;top:38px;bottom:28px;width:1px;background:rgba(59,130,246,0.15);"></div>
+        <div class="step-row">
+          <div class="step-num">1</div>
+          <div><div class="step-title">Browser → Vercel Blob</div><div class="step-body">Client uses <code style="background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;font-size:11px;">@vercel/blob/client</code> to upload PDF directly. Bypasses serverless entirely. Handles 100MB+ with ease.</div></div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">2</div>
+          <div><div class="step-title">Server gets Blob URL → Anthropic Files API</div><div class="step-body">API route receives the blob URL, downloads the file, calls <code style="background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;font-size:11px;">client.beta.files.upload</code> to get a <code style="background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;font-size:11px;">file_id</code>.</div></div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">3</div>
+          <div><div class="step-title">file_id in messages.create</div><div class="step-body">Uses the <code style="background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;font-size:11px;">file_id</code> as a document content block in <code style="background:rgba(255,255,255,0.06);padding:1px 6px;border-radius:4px;font-size:11px;">messages.create</code> — exactly as you specified.</div></div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">4</div>
+          <div><div class="step-title">Cleanup after response</div><div class="step-body">Blob deleted from Vercel storage + Anthropic file deleted after response is returned. Clean, no orphaned files.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: CODE PREVIEW -->
+  <div class="slide" id="s3">
+    <div class="slide-inner">
+      <div class="overline">03 — Code</div>
+      <h2 class="h2">Here's the Core<br/><span class="blue">Logic</span></h2>
+      <div class="divider"></div>
+      <div class="code">
+<span class="comment">// 1. Client-side upload (browser → Vercel Blob)</span>
+<span class="key">const</span> { url } = <span class="fn">await</span> <span class="fn">upload</span>(file.name, file, {
+  access: <span class="val">'public'</span>,
+  handleUploadUrl: <span class="val">'/api/upload-url'</span>,
+});
+
+<span class="comment">// 2. Server: blob URL → Anthropic Files API</span>
+<span class="key">const</span> blob = <span class="fn">await</span> fetch(blobUrl).<span class="fn">then</span>(r => r.blob());
+<span class="key">const</span> file = <span class="fn">await</span> client.beta.files.<span class="fn">upload</span>({
+  file: <span class="fn">new</span> File([blob], <span class="val">'doc.pdf'</span>, { type: <span class="val">'application/pdf'</span> })
+});
+
+<span class="comment">// 3. Use file_id in messages.create</span>
+<span class="key">const</span> msg = <span class="fn">await</span> client.messages.<span class="fn">create</span>({
+  model: <span class="val">'claude-opus-4-6'</span>, max_tokens: <span class="val">4096</span>,
+  messages: [{ role: <span class="val">'user'</span>, content: [
+    { type: <span class="val">'document'</span>, source: { type: <span class="val">'file'</span>, file_id: file.id } },
+    { type: <span class="val">'text'</span>, text: userMessage }
+  ]}]
+});
+
+<span class="comment">// 4. Cleanup</span>
+<span class="fn">await</span> <span class="fn">Promise.all</span>([<span class="fn">del</span>(blobUrl), client.beta.files.<span class="fn">delete</span>(file.id)]);
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: DELIVERY -->
+  <div class="slide" id="s4">
+    <div class="slide-inner">
+      <div class="overline">04 — Delivery</div>
+      <h2 class="h2">What You Get<br/><span class="green">24 Hours</span></h2>
+      <div class="divider"></div>
+      <div class="card-grid card-grid-2" style="margin-bottom:20px;">
+        {["Working PDF upload up to 100MB+","PR merged to main branch","Tested with 10MB and 20MB PDFs","Short async check-in after handoff","Clean cleanup — no orphaned files","Zero impact on existing chat flow"].map((item,i) => `
+        <div class="card" style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:20px;height:20px;border-radius:50%;background:rgba(34,197,94,0.15);border:0.5px solid rgba(34,197,94,0.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">
+            <span style="font-size:10px;color:#22C55E;">✓</span>
+          </div>
+          <span style="font-size:clamp(12px,1.4vw,14px);color:var(--text);line-height:1.6;">${item}</span>
+        </div>`).join('')}
+      </div>
+      <div class="card" style="border-color:rgba(59,130,246,0.2);display:flex;align-items:center;gap:14px;">
+        <div style="font-size:28px;">⚡</div>
+        <div>
+          <div style="font-size:clamp(13px,1.5vw,15px);font-weight:600;margin-bottom:3px;">Previous work: FastTrack Literacy™</div>
+          <div style="font-size:clamp(11px,1.3vw,13px);color:var(--muted);">Full Next.js platform with Anthropic API integration — live at fasttrack-cheetah-3.vercel.app. Familiar with the exact API patterns used in your app.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: CLOSE -->
+  <div class="slide" id="s5">
+    <div class="slide-inner" style="text-align:center;">
+      <div class="overline" style="display:flex;justify-content:center;">05 — Let's Go</div>
+      <h2 class="h2" style="margin-bottom:20px;">Ready to Start<br/><span class="blue">Right Now</span></h2>
+      <div class="divider" style="margin:0 auto 24px;"></div>
+      <p class="body" style="margin:0 auto 36px;">Give me collaborator access and I'll have a working PR up within 24 hours. The architecture is exactly what you specified — no reinventing, just clean execution.</p>
+      <div class="card-grid card-grid-3" style="max-width:600px;margin:0 auto 32px;">
+        <div class="card" style="text-align:center;">
+          <div style="font-size:clamp(22px,3.5vw,32px);font-weight:800;color:var(--blue);font-family:'Inter',sans-serif;">$300</div>
+          <div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-top:4px;">Fixed Price</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:clamp(22px,3.5vw,32px);font-weight:800;color:var(--green);">24hr</div>
+          <div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-top:4px;">Delivery</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:clamp(22px,3.5vw,32px);font-weight:800;color:var(--text);">1</div>
+          <div style="font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-top:4px;">Clean PR</div>
+        </div>
+      </div>
+      <div style="font-size:clamp(12px,1.4vw,14px);color:var(--dim);">Joshua Ovbiagele · <span style="color:var(--blue);">fasttrack-cheetah-3.vercel.app</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM BAR -->
+<div class="slide-label" id="slabel">Cover</div>
+<div class="bottombar">
+  <div class="dots" id="dots"></div>
+  <div class="navbtns">
+    <button class="navbtn" id="prev" onclick="go(-1)" disabled>←</button>
+    <button class="navbtn primary" id="next" onclick="go(1)">→</button>
+  </div>
+</div>
+
+<script>
+const labels = ["Cover","Problem","Architecture","Code","Delivery","Let's Go"];
+const total = 6;
+let cur = 0;
+
+const dots = document.getElementById('dots');
+for(let i=0;i<total;i++){
+  const d = document.createElement('button');
+  d.className = 'dot' + (i===0?' active':'');
+  d.onclick = ()=>goTo(i);
+  dots.appendChild(d);
+}
+
+function update(){
+  document.querySelectorAll('.slide').forEach((s,i)=>{
+    s.classList.remove('active','exit-left');
+    if(i===cur) s.classList.add('active');
+  });
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===cur));
+  document.getElementById('topcount').textContent = String(cur+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');
+  document.getElementById('slabel').textContent = labels[cur];
+  document.getElementById('prev').disabled = cur===0;
+  document.getElementById('next').disabled = cur===total-1;
+}
+
+function go(dir){
+  const next = cur+dir;
+  if(next<0||next>=total) return;
+  cur=next; update();
+}
+
+function goTo(i){ cur=i; update(); }
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1);}
+  if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
+});
+
+let tx=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;});
+document.addEventListener('touchend',e=>{
+  const dx=tx-e.changedTouches[0].clientX;
+  if(Math.abs(dx)>50) go(dx>0?1:-1);
+});
+
+// Render delivery cards
+document.querySelector('#s4 .card-grid').innerHTML = ["Working PDF upload up to 100MB+","PR merged to main branch","Tested with 10MB and 20MB PDFs","Short async check-in after handoff","Clean cleanup — no orphaned files","Zero impact on existing chat flow"].map(item=>`
+<div class="card" style="display:flex;align-items:flex-start;gap:12px;">
+  <div style="width:20px;height:20px;border-radius:50%;background:rgba(34,197,94,0.15);border:0.5px solid rgba(34,197,94,0.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;"><span style="font-size:10px;color:#22C55E;">✓</span></div>
+  <span style="font-size:clamp(12px,1.4vw,14px);color:var(--text);line-height:1.6;">${item}</span>
+</div>`).join('');
+</script>
+</body>
+</html>
